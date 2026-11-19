@@ -1,9 +1,106 @@
 <!DOCTYPE html>
 <html lang="ja">
-  <head>
-    <meta charset="utf-8">
-  </head>
-  <body>
-    <p>Hello World!!</p>
-  </body>
+<head>
+  <meta charset="UTF-8">
+  <title>シンプルガチャゲーム</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 30px auto; padding: 0 16px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab-btn { flex: 1; padding: 12px; font-size: 16px; cursor: pointer; border: 1px solid #ccc; background: #f5f5f5; }
+    .tab-btn.active { background: #333; color: #fff; font-weight: bold; }
+    .panel { display: none; border: 1px solid #ddd; padding: 20px; border-radius: 8px; }
+    .panel.active { display: block; }
+    #draw-btn { width: 100%; padding: 16px; font-size: 20px; background: #ff6b00; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+    #gacha-result { margin-top: 24px; text-align: center; font-size: 22px; min-height: 60px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #eee; padding: 12px; text-align: left; }
+    .tier-1 { color: #d97706; font-weight: bold; }
+    .tier-2 { color: #9333ea; font-weight: bold; }
+    .tier-3 { color: #2563eb; font-weight: bold; }
+    .tier-4 { color: #16a34a; }
+    .tier-5 { color: #666; }
+
+    /* 開発者用エリア */
+    .dev-area { margin-top: 40px; padding-top: 16px; border-top: 1px dashed #ccc; text-align: right; }
+    #reset-btn { padding: 8px 14px; font-size: 13px; background: #dc2626; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    #reset-btn:hover { background: #b91c1c; }
+  </style>
+</head>
+<body>
+
+  <h1>シンプルガチャ</h1>
+
+  <div class="tabs">
+    <button id="tab-gacha" class="tab-btn active" onclick="switchTab('gacha')">ガチャを引く</button>
+    <button id="tab-list" class="tab-btn" onclick="switchTab('list')">所持リスト</button>
+  </div>
+
+  <!-- ガチャタブ -->
+  <div id="panel-gacha" class="panel active">
+    <button id="draw-btn" onclick="drawGacha()">ガチャを1回引く</button>
+    <div id="gacha-result">ボタンを押してガチャを引こう！</div>
+  </div>
+
+  <!-- リストタブ -->
+  <div id="panel-list" class="panel">
+    <table>
+      <thead>
+        <tr>
+          <th>レア度</th>
+          <th>アイテム名</th>
+          <th>所持数</th>
+        </tr>
+      </thead>
+      <tbody id="item-list-body"></tbody>
+    </table>
+  </div>
+
+  <!-- 開発者用リセットボタン -->
+  <div class="dev-area">
+    <button id="reset-btn" onclick="resetItems()">[開発用] 所持アイテムをリセット</button>
+  </div>
+
+  <script>
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      document.getElementById(`panel-${tabName}`).classList.add('active');
+
+      if (tabName === 'list') {
+        loadItemList();
+      }
+    }
+
+    async function drawGacha() {
+      const res = await fetch('api/gacha.php');
+      const data = await res.json();
+      const item = data.item;
+      document.getElementById('gacha-result').innerHTML =
+        `<span class="tier-${item.tier}">[Tier ${item.tier}]</span> <strong>${item.name}</strong> を手に入れた！`;
+    }
+
+    async function loadItemList() {
+      const res = await fetch('api/list.php');
+      const data = await res.json();
+      const tbody = document.getElementById('item-list-body');
+      tbody.innerHTML = data.items.map(item => `
+        <tr>
+          <td class="tier-${item.tier}">Tier ${item.tier}</td>
+          <td>${item.name}</td>
+          <td>${item.count} 個</td>
+        </tr>
+      `).join('');
+    }
+
+    async function resetItems() {
+      if (!confirm('所持アイテムをすべて0個にリセットしますか？')) return;
+
+      await fetch('api/reset.php');
+      document.getElementById('gacha-result').textContent = 'データをリセットしました！';
+      loadItemList();
+    }
+  </script>
+</body>
 </html>
