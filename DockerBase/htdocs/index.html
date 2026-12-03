@@ -1,106 +1,722 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <title>シンプルガチャゲーム</title>
-  <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 30px auto; padding: 0 16px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
-    .tab-btn { flex: 1; padding: 12px; font-size: 16px; cursor: pointer; border: 1px solid #ccc; background: #f5f5f5; }
-    .tab-btn.active { background: #333; color: #fff; font-weight: bold; }
-    .panel { display: none; border: 1px solid #ddd; padding: 20px; border-radius: 8px; }
-    .panel.active { display: block; }
-    #draw-btn { width: 100%; padding: 16px; font-size: 20px; background: #ff6b00; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
-    #gacha-result { margin-top: 24px; text-align: center; font-size: 22px; min-height: 60px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { border-bottom: 1px solid #eee; padding: 12px; text-align: left; }
-    .tier-1 { color: #d97706; font-weight: bold; }
-    .tier-2 { color: #9333ea; font-weight: bold; }
-    .tier-3 { color: #2563eb; font-weight: bold; }
-    .tier-4 { color: #16a34a; }
-    .tier-5 { color: #666; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ガチャゲーム</title>
 
-    /* 開発者用エリア */
-    .dev-area { margin-top: 40px; padding-top: 16px; border-top: 1px dashed #ccc; text-align: right; }
-    #reset-btn { padding: 8px 14px; font-size: 13px; background: #dc2626; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
-    #reset-btn:hover { background: #b91c1c; }
-  </style>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f4f4f4;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            background-color: #3498db;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        button:disabled {
+            background-color: #999;
+            cursor: not-allowed;
+        }
+
+        .tab-content {
+            display: none;
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .result {
+            margin-top: 20px;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #eeeeee;
+        }
+
+        select {
+            width: 90%;
+            max-width: 400px;
+            padding: 10px;
+            margin: 8px;
+            font-size: 16px;
+        }
+
+        .material-area {
+            margin: 20px 0;
+        }
+
+        .reset-button {
+            background-color: #e74c3c;
+            margin-top: 20px;
+        }
+
+        .reset-button:hover {
+            background-color: #c0392b;
+        }
+
+                .tier-1 { color: #e74c3c; }
+        .tier-2 { color: #e67e22; }
+        .tier-3 { color: #9b59b6; }
+        .tier-4 { color: #3498db; }
+        .tier-5 { color: #777777; }
+
+        /* ガチャボタンの配置 */
+        .gacha-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* ガチャ結果の配置 */
+        .gacha-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        /* 1連ガチャの場合 */
+        .gacha-grid.single {
+            grid-template-columns: minmax(0, 250px);
+            justify-content: center;
+        }
+
+        /* アイテムごとのカード */
+        .gacha-card {
+            border: 2px solid currentColor;
+            border-radius: 8px;
+            padding: 15px 8px;
+            background-color: #fafafa;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        /* 排出された順番 */
+        .gacha-number {
+            font-size: 12px;
+            color: #999999;
+            margin-bottom: 8px;
+        }
+
+        /* Tier表示 */
+        .gacha-tier {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* アイテム名 */
+        .gacha-name {
+            font-size: 14px;
+        }
+
+        /* スマートフォン向け */
+        @media (max-width: 600px) {
+            .gacha-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+    </style>
 </head>
+
 <body>
 
-  <h1>シンプルガチャ</h1>
+<div class="container">
 
-  <div class="tabs">
-    <button id="tab-gacha" class="tab-btn active" onclick="switchTab('gacha')">ガチャを引く</button>
-    <button id="tab-list" class="tab-btn" onclick="switchTab('list')">所持リスト</button>
-  </div>
+    <h1>ガチャゲーム</h1>
 
-  <!-- ガチャタブ -->
-  <div id="panel-gacha" class="panel active">
-    <button id="draw-btn" onclick="drawGacha()">ガチャを1回引く</button>
-    <div id="gacha-result">ボタンを押してガチャを引こう！</div>
-  </div>
+    <!-- タブ切り替え -->
+    <div class="tabs">
+        <button onclick="switchTab('gacha')">
+            ガチャ
+        </button>
 
-  <!-- リストタブ -->
-  <div id="panel-list" class="panel">
-    <table>
-      <thead>
-        <tr>
-          <th>レア度</th>
-          <th>アイテム名</th>
-          <th>所持数</th>
-        </tr>
-      </thead>
-      <tbody id="item-list-body"></tbody>
-    </table>
-  </div>
+        <button onclick="switchTab('list')">
+            所持アイテム
+        </button>
 
-  <!-- 開発者用リセットボタン -->
-  <div class="dev-area">
-    <button id="reset-btn" onclick="resetItems()">[開発用] 所持アイテムをリセット</button>
-  </div>
+        <button onclick="switchTab('synthesis')">
+            合成する
+        </button>
+    </div>
 
-  <script>
+
+    <!-- ガチャ画面 -->
+    <div id="gacha" class="tab-content active">
+
+               <h2>ガチャ</h2>
+
+        <div class="gacha-buttons">
+
+            <button class="gacha-button"
+                    onclick="drawGacha(1)">
+                1回引く
+            </button>
+
+            <button class="gacha-button"
+                    onclick="drawGacha(10)">
+                10連ガチャ
+            </button>
+
+        </div>
+
+        <div id="gachaResult" class="result">
+            ここにガチャ結果が表示されます
+        </div>
+
+    </div>
+
+
+    <!-- 所持アイテム画面 -->
+    <div id="list" class="tab-content">
+
+        <h2>所持アイテム一覧</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>アイテム名</th>
+                    <th>Tier</th>
+                    <th>所持数</th>
+                </tr>
+            </thead>
+
+            <tbody id="itemList">
+            </tbody>
+        </table>
+
+        <button class="reset-button" onclick="resetItems()">
+            所持アイテムをリセット
+        </button>
+
+    </div>
+
+
+    <!-- 合成画面 -->
+    <div id="synthesis" class="tab-content">
+
+        <h2>アイテム合成</h2>
+
+        <p>
+            同じTierのアイテムを3個使用して、
+            上位Tierのアイテムを生成します。
+        </p>
+
+        <!-- 合成するTierを選択 -->
+        <label for="synthesisTier">
+            合成する素材のTier
+        </label>
+
+        <br>
+
+        <select id="synthesisTier"
+                onchange="loadSynthesisOptions()">
+
+            <option value="5">Tier 5 → Tier 4</option>
+            <option value="4">Tier 4 → Tier 3</option>
+            <option value="3">Tier 3 → Tier 2</option>
+            <option value="2">Tier 2 → Tier 1</option>
+
+        </select>
+
+        <!-- 合成素材の選択 -->
+        <div class="material-area">
+
+            <div>
+                <label for="material1">素材1</label>
+                <br>
+                <select id="material1"></select>
+            </div>
+
+            <div>
+                <label for="material2">素材2</label>
+                <br>
+                <select id="material2"></select>
+            </div>
+
+            <div>
+                <label for="material3">素材3</label>
+                <br>
+                <select id="material3"></select>
+            </div>
+
+        </div>
+
+        <button id="synthesisButton"
+                onclick="synthesizeItems()">
+            合成する
+        </button>
+
+        <div id="synthesisResult" class="result">
+            ここに合成結果が表示されます
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    // 所持アイテム情報を保存する変数
+    let ownedItems = [];
+
+
+    // APIとの通信処理
+    async function requestAPI(url, options = {}) {
+
+        const response = await fetch(url, {
+            cache: "no-store",
+            ...options
+        });
+
+        const rawData = await response.text();
+
+         console.log("API:", url);
+         console.log("PHPからの返却データ:", rawData);
+
+         const data = JSON.parse(rawData);
+
+        if (
+            !response.ok ||
+            data.error ||
+            data.status === "error" ||
+            data.success === false
+        ) {
+            throw new Error(
+                data.error || data.message || "通信に失敗しました"
+            );
+        }
+
+        return data;
+    }
+
+
+    // タブ切り替え
     function switchTab(tabName) {
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-      document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
 
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-      document.getElementById(`panel-${tabName}`).classList.add('active');
+        const tabs = document.querySelectorAll(".tab-content");
 
-      if (tabName === 'list') {
-        loadItemList();
-      }
+        tabs.forEach(tab => {
+            tab.classList.remove("active");
+        });
+
+        document.getElementById(tabName)
+            .classList.add("active");
+
+        if (tabName === "list") {
+            loadItemList();
+        }
+
+        if (tabName === "synthesis") {
+            loadSynthesisData();
+        }
     }
 
-    async function drawGacha() {
-      const res = await fetch('api/gacha.php');
-      const data = await res.json();
-      const item = data.item;
-      document.getElementById('gacha-result').innerHTML =
-        `<span class="tier-${item.tier}">[Tier ${item.tier}]</span> <strong>${item.name}</strong> を手に入れた！`;
+
+        // ガチャを引く
+    async function drawGacha(count = 1) {
+
+        const result = document.getElementById("gachaResult");
+
+        const buttons = document.querySelectorAll(".gacha-button");
+
+        // ガチャ中の連続クリックを防止
+        buttons.forEach(button => {
+            button.disabled = true;
+        });
+
+        result.className = "result";
+        result.textContent = "抽選中...";
+
+        try {
+
+            const data = await requestAPI(
+                "api/gacha.php?count=" + count
+            );
+
+            const items = data.items || [data.item || data];
+
+            // 前回のガチャ結果を削除
+            result.innerHTML = "";
+
+            // ガチャ結果を並べるエリア
+            const grid = document.createElement("div");
+
+            grid.className = count === 1
+                ? "gacha-grid single"
+                : "gacha-grid";
+
+            // 抽選されたアイテムを順番に表示
+            items.forEach((item, index) => {
+
+                const card = document.createElement("div");
+
+                card.className =
+                    "gacha-card tier-" + item.tier;
+
+                const number = document.createElement("div");
+                number.className = "gacha-number";
+                number.textContent = (index + 1) + "個目";
+
+                const tier = document.createElement("div");
+                tier.className = "gacha-tier";
+                tier.textContent = "Tier " + item.tier;
+
+                const name = document.createElement("div");
+                name.className = "gacha-name";
+                name.textContent = item.name;
+
+                card.appendChild(number);
+                card.appendChild(tier);
+                card.appendChild(name);
+
+                grid.appendChild(card);
+
+            });
+
+            result.appendChild(grid);
+
+        } catch (error) {
+
+            result.className = "result";
+            result.textContent = error.message;
+
+        } finally {
+
+            // ガチャボタンを再び有効化
+            buttons.forEach(button => {
+                button.disabled = false;
+            });
+
+        }
     }
 
+
+    // 所持アイテム一覧を取得する
+    async function getItems() {
+
+        const data = await requestAPI("api/list.php");
+
+        const items = Array.isArray(data)
+            ? data
+            : data.items;
+
+        if (!Array.isArray(items)) {
+            throw new Error("アイテム情報を取得できませんでした");
+        }
+
+        return items;
+    }
+
+
+    // 所持アイテム一覧を表示する
     async function loadItemList() {
-      const res = await fetch('api/list.php');
-      const data = await res.json();
-      const tbody = document.getElementById('item-list-body');
-      tbody.innerHTML = data.items.map(item => `
-        <tr>
-          <td class="tier-${item.tier}">Tier ${item.tier}</td>
-          <td>${item.name}</td>
-          <td>${item.count} 個</td>
-        </tr>
-      `).join('');
+
+        const itemList = document.getElementById("itemList");
+
+        try {
+
+            const items = await getItems();
+
+            itemList.innerHTML = "";
+
+            items.forEach(item => {
+
+                const row = document.createElement("tr");
+
+                const nameCell = document.createElement("td");
+                nameCell.textContent = item.name;
+
+                const tierCell = document.createElement("td");
+                tierCell.textContent = "Tier " + item.tier;
+                tierCell.className = "tier-" + item.tier;
+
+                const countCell = document.createElement("td");
+                countCell.textContent = item.count ?? 0;
+
+                row.appendChild(nameCell);
+                row.appendChild(tierCell);
+                row.appendChild(countCell);
+
+                itemList.appendChild(row);
+
+            });
+
+        } catch (error) {
+
+            alert(error.message);
+
+        }
     }
 
+
+    // 所持アイテムをリセットする
     async function resetItems() {
-      if (!confirm('所持アイテムをすべて0個にリセットしますか？')) return;
 
-      await fetch('api/reset.php');
-      document.getElementById('gacha-result').textContent = 'データをリセットしました！';
-      loadItemList();
+        const confirmed = confirm(
+            "所持アイテムをすべてリセットしますか？"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+
+            await requestAPI("api/reset.php");
+
+            ownedItems = [];
+
+            document.getElementById("gachaResult").textContent =
+                "ここにガチャ結果が表示されます";
+
+            document.getElementById("gachaResult").className =
+                "result";
+
+            document.getElementById("synthesisResult").textContent =
+                "ここに合成結果が表示されます";
+
+            document.getElementById("synthesisResult").className =
+                "result";
+
+            await loadItemList();
+
+            alert("リセットしました");
+
+        } catch (error) {
+
+            alert(error.message);
+
+        }
     }
-  </script>
+
+
+    // 合成用のアイテム情報を取得する
+    async function loadSynthesisData() {
+
+        try {
+
+            ownedItems = await getItems();
+
+            loadSynthesisOptions();
+
+        } catch (error) {
+
+            ownedItems = [];
+
+            loadSynthesisOptions();
+
+            document.getElementById("synthesisResult").textContent =
+                error.message;
+
+        }
+    }
+
+
+    // 選択したTierのアイテムを素材候補に表示する
+    function loadSynthesisOptions() {
+
+        const selectedTier = Number(
+            document.getElementById("synthesisTier").value
+        );
+
+        // 選択したTierかつ1個以上所持しているアイテム
+        const availableItems = ownedItems.filter(item => {
+
+            return Number(item.tier) === selectedTier &&
+                   Number(item.count) > 0;
+
+        });
+
+        const materialSelects = [
+            document.getElementById("material1"),
+            document.getElementById("material2"),
+            document.getElementById("material3")
+        ];
+
+        materialSelects.forEach(select => {
+
+            select.innerHTML = "";
+
+            // 未選択の項目
+            const placeholder = document.createElement("option");
+
+            placeholder.value = "";
+            placeholder.textContent = "素材を選択してください";
+
+            select.appendChild(placeholder);
+
+            // 所持アイテムを選択肢に追加
+            availableItems.forEach(item => {
+
+                const option = document.createElement("option");
+
+                option.value = item.id ?? item.item_id;
+
+                option.textContent =
+                    item.name + "（所持数：" + item.count + "）";
+
+                select.appendChild(option);
+
+            });
+
+        });
+
+        // 選択したTierの合計所持数
+        const totalCount = availableItems.reduce(
+            (total, item) => total + Number(item.count),
+            0
+        );
+
+        // 素材が3個未満なら合成ボタンを無効化
+        document.getElementById("synthesisButton").disabled =
+            totalCount < 3;
+    }
+
+
+    // アイテムを合成する
+    async function synthesizeItems() {
+
+        const result = document.getElementById("synthesisResult");
+
+        const button = document.getElementById("synthesisButton");
+
+        result.className = "result";
+
+        // 選択した素材のIDを取得
+        const itemIds = [
+            Number(document.getElementById("material1").value),
+            Number(document.getElementById("material2").value),
+            Number(document.getElementById("material3").value)
+        ];
+
+        // 素材が3個選択されているか確認
+        if (itemIds.some(id => !Number.isInteger(id) || id <= 0)) {
+
+            result.textContent = "素材を3個選択してください";
+
+            return;
+        }
+
+        // アイテムごとの必要個数を計算
+        const requiredCounts = {};
+
+        itemIds.forEach(id => {
+
+            requiredCounts[id] =
+                (requiredCounts[id] || 0) + 1;
+
+        });
+
+        // 所持数が足りているか確認
+        for (const id in requiredCounts) {
+
+            const item = ownedItems.find(item => {
+
+                return Number(item.id ?? item.item_id) === Number(id);
+
+            });
+
+            if (
+                !item ||
+                Number(item.count) < requiredCounts[id]
+            ) {
+
+                result.textContent = "素材の所持数が不足しています";
+
+                return;
+            }
+        }
+
+        // 合成中の連続クリックを防止
+        button.disabled = true;
+
+        try {
+
+            // synthesis.phpに素材IDを送信
+            const data = await requestAPI("api/synthesis.php", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    item_ids: itemIds
+                })
+
+            });
+
+            const item = data.item || data;
+
+            // 合成結果を表示
+            result.textContent =
+                "合成成功！ " +
+                item.name +
+                "（Tier " + item.tier + "）";
+
+            result.className = "result tier-" + item.tier;
+
+        } catch (error) {
+
+            result.textContent = error.message;
+
+        } finally {
+
+            // 合成後の所持アイテム情報を再取得
+            await loadSynthesisData();
+
+        }
+    }
+
+</script>
+
 </body>
 </html>
